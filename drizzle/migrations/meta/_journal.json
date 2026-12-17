@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795858875095,
+      "tag": "0000_renewdesk_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795859948686,
+      "tag": "0001_retire_tables_moved_to_sheets",
+      "breakpoints": true
+    }
+  ]
+}
