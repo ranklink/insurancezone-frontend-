@@ -85,9 +85,17 @@ async function call<T = unknown>(
   body?: unknown,
   spreadsheetId = SPREADSHEET_ID,
 ): Promise<T> {
-  const lovableKey = process.env["LOVABLE_API_KEY"];
-  const sheetsKey = process.env["GOOGLE_SHEETS_API_KEY"];
-  if (!lovableKey || !sheetsKey) throw new Error("Google Sheets is not connected.");
+  const lovableKey = process.env["LOVABLE_API_KEY"]?.trim();
+  const sheetsKey = process.env["GOOGLE_SHEETS_API_KEY"]?.trim();
+  const missing = [
+    ...(!lovableKey?.trim() ? ["LOVABLE_API_KEY"] : []),
+    ...(!sheetsKey?.trim() ? ["GOOGLE_SHEETS_API_KEY"] : []),
+  ];
+  if (!lovableKey || !sheetsKey) {
+    throw new Error(
+      `Google Sheets is not configured on the server. Add ${missing.join(" and ")} to the server environment, then restart the app.`,
+    );
+  }
   const res = await fetch(`${GATEWAY_URL}/spreadsheets/${spreadsheetId}${path}`, {
     method,
     headers: {
@@ -101,6 +109,14 @@ async function call<T = unknown>(
     console.error(`Sheets request failed [${res.status}]`);
     if (res.status === 429)
       throw new Error("Google Sheets is busy right now. Wait a few seconds and try again.");
+    if (res.status === 401 || res.status === 403) {
+      throw new Error(
+        "Google Sheets rejected the connection. Verify the Sheets connector credentials and confirm its Google account can access the RenewDesk spreadsheet.",
+      );
+    }
+    if (res.status === 404) {
+      throw new Error("The configured RenewDesk spreadsheet could not be found.");
+    }
     throw new Error("Couldn't reach the Google Sheet. Try again in a moment.");
   }
   return (await res.json()) as T;
