@@ -2,11 +2,9 @@
 import { sessionGeneration, isCurrentCacheSession } from "@/lib/session-cache";
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import type { Customer, CustomerInput } from "@/lib/temporary-workspace";
+import type { CustomerInput } from "@/lib/workspace-types";
 import { withCustomerDefaults } from "@/features/customers/model";
-import { useServerFn } from "@tanstack/react-start";
-import { getCustomers, saveCustomerRecord } from "@/lib/renewdesk.functions";
-import { nestApiEnabled, nestApiList, nestApiRequest } from "@/lib/nestjs-api";
+import { nestApiList, nestApiRequest } from "@/lib/nestjs-api";
 import {
   normalizeApiCustomer,
   type ApiCustomer,
@@ -14,25 +12,20 @@ import {
 
 export const customersQuery = queryOptions({
   queryKey: ["customers"],
-  queryFn: async () =>
-    nestApiEnabled
-      ? (await nestApiList<ApiCustomer>("/customers")).map(normalizeApiCustomer)
-      : getCustomers().then((customers) => customers.map(normalizeApiCustomer)),
+  queryFn: async ({ signal }) =>
+    (await nestApiList<ApiCustomer>("/customers", signal)).map(normalizeApiCustomer),
   staleTime: 60_000,
   retry: false,
   refetchOnWindowFocus: false,
 });
 export function useSaveCustomer() {
-  const save = useServerFn(saveCustomerRecord);
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ input, id }: { input: CustomerInput; id?: string }) =>
-      nestApiEnabled
-        ? nestApiRequest<ApiCustomer>(id ? `/customers/${id}` : "/customers", {
-            method: id ? "PATCH" : "POST",
-            body: JSON.stringify(input),
-          }).then(normalizeApiCustomer)
-        : save({ data: { input, ...(id ? { id } : {}) } }),
+      nestApiRequest<ApiCustomer>(id ? `/customers/${encodeURIComponent(id)}` : "/customers", {
+        method: id ? "PATCH" : "POST",
+        body: JSON.stringify(input),
+      }).then(normalizeApiCustomer),
     onMutate: async ({ input, id }) => {
       const generation = sessionGeneration(qc);
       await qc.cancelQueries(customersQuery);

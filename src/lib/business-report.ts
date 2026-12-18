@@ -78,6 +78,7 @@ export const reportRow = z.record(z.enum(reportKeys), textCell).superRefine((row
   }
   if (row.full_name.length > 100) issue("full_name", "exceeds 100 characters.");
   if (row.policy_number.length > 100) issue("policy_number", "exceeds 100 characters.");
+  if (row.policy_type.length > 150) issue("policy_type", "exceeds 150 characters.");
   for (const key of ["sum_assured", "premium_amount", "net_premium"] as const) {
     if (!amount.test(row[key])) issue(key, "must be a non-negative amount.");
   }

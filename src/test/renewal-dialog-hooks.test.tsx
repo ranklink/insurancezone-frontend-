@@ -1,21 +1,10 @@
-import { StrictMode, useCallback } from "react";
+import { StrictMode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CallLogDialog } from "@/features/renewals/CallLogDialog";
 import { RenewalDialog } from "@/features/renewals/RenewalDialog";
 import type { QueueItem } from "@/features/renewals/api";
-
-vi.mock("@tanstack/react-start", () => ({
-  useServerFn: (fn: (...args: unknown[]) => unknown) => useCallback(fn, [fn]),
-}));
-vi.mock("@/lib/renewdesk.functions", () => ({
-  getQueue: vi.fn(),
-  getRenewedThisMonth: vi.fn(),
-  logCall: vi.fn(),
-  markRenewed: vi.fn(),
-  savePolicyRecord: vi.fn(),
-}));
 
 afterEach(cleanup);
 

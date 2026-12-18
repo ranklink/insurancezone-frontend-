@@ -1,4 +1,4 @@
-import type { Customer } from "@/lib/temporary-workspace";
+import type { Customer } from "@/lib/workspace-types";
 import type { QueueItem } from "@/features/renewals/api";
 import type { PolicyStatus } from "@/lib/urgency";
 
@@ -12,6 +12,8 @@ export interface ApiPolicy {
   start_date: string | null;
   renewal_date: string;
   status?: PolicyStatus | null;
+  last_call?: QueueItem["last_call"];
+  next_followup_date?: string | null;
 }
 
 export function normalizeApiPolicy(
@@ -26,7 +28,7 @@ export function normalizeApiPolicy(
     premium_amount: Number(policy.premium_amount),
     status: policy.status ?? "Active",
     customer: { ...customer, assigned_agent_id: null },
-    last_call: null,
-    next_followup_date: null,
+    last_call: policy.last_call ?? null,
+    next_followup_date: policy.next_followup_date ?? null,
   };
 }

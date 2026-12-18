@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { collectCursorPages } from "@/lib/nestjs-api";
 import { normalizeApiPolicy } from "@/features/renewals/normalize-api-policy";
-import type { Customer } from "@/lib/temporary-workspace";
+import type { Customer } from "@/lib/workspace-types";
 import { normalizeApiCustomer } from "@/features/customers/normalize-api-customer";
 
 describe("NestJS API adapters", () => {
+  it("rejects repeated cursors instead of loading indefinitely", async () => {
+    await expect(
+      collectCursorPages(async () => ({ items: [1], nextCursor: "same" })),
+    ).rejects.toThrow("repeated page cursor");
+  });
   it("collects every cursor page in order", async () => {
     const cursors: (string | null)[] = [];
     const items = await collectCursorPages(async (cursor) => {

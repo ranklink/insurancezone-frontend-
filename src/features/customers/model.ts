@@ -1,4 +1,4 @@
-import type { Customer } from "@/lib/temporary-workspace";
+import type { Customer } from "@/lib/workspace-types";
 
 type ExtendedCustomerField = Exclude<
   keyof Customer,

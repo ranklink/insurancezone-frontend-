@@ -8,7 +8,6 @@ import { QueueList, QueueSkeleton } from "@/features/renewals/QueueList";
 import { policiesQuery, renewedThisMonthQuery } from "@/features/renewals/api";
 import { daysBetween, formatINRShort, toISODate } from "@/lib/format";
 import { byUrgency, isOpen, needsCallToday } from "@/lib/urgency";
-import { nestApiEnabled } from "@/lib/nestjs-api";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: Dashboard,
@@ -113,7 +112,6 @@ function Dashboard() {
             <StatCard
               label="Renewed this month"
               value={renewed.data ?? "Unavailable"}
-              {...(nestApiEnabled ? { hint: "Not yet supported by the NestJS API" } : {})}
               tone="renewed"
             />
             <StatCard label="Open policies" value={stats.active} />

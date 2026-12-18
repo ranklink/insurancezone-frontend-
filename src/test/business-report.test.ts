@@ -1,8 +1,6 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { parseReport } from "@/features/imports/parse-report";
 import { demoImportSchema, importSchema, reportKeys, reportRow } from "@/lib/business-report";
-import { writeDemoReport, DEMO_SPREADSHEET_ID } from "@/lib/demo-workspace.server";
-import { TABS } from "@/lib/sheets.server";
 import { exampleFile, exampleRow } from "./report-fixture";
 
 describe("Business Report", () => {
@@ -52,92 +50,5 @@ describe("Business Report", () => {
     );
     expect(demoImportSchema.safeParse({ ...input, fictional: true }).success).toBe(true);
     expect(demoImportSchema.safeParse({ ...input, fictional: false }).success).toBe(false);
-  });
-});
-
-const gridRow = (values: readonly string[]) => ({
-  values: values.map((formattedValue) => ({ formattedValue })),
-});
-
-function mockSheets(extra: string[] = []) {
-  vi.stubEnv("LOVABLE_API_KEY", "test");
-  vi.stubEnv("GOOGLE_SHEETS_API_KEY", "test");
-  const sheets = [
-    {
-      properties: { sheetId: 0, title: "Customers" },
-      data: [{ rowData: [gridRow(TABS.customers.cols)] }],
-    },
-    {
-      properties: { sheetId: 2, title: "Policies", gridProperties: { columnCount: 26 } },
-      data: [
-        { rowData: [gridRow([...TABS.policies.cols, ...extra])] },
-        { startRow: 1, rowData: [gridRow(["already"])] },
-      ],
-    },
-  ];
-  const request = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ sheets }) });
-  vi.stubGlobal("fetch", request);
-  return request;
-}
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
-});
-
-describe("Business Report Sheet writes", () => {
-  const input = {
-    fictional: true as const,
-    insurer: "Current",
-    rows: [exampleRow({ policy_number: "ALREADY" }), exampleRow({ regn_no: "=1+1" })],
-  };
-
-  it("batches reads and commits linked literal values in one demo-only write", async () => {
-    const request = mockSheets();
-    expect(await writeDemoReport(input)).toEqual({ imported: 1, skipped: ["ALREADY"] });
-    expect(request).toHaveBeenCalledTimes(2);
-    const [read, write] = request.mock.calls;
-    expect(read?.[0]).toContain(DEMO_SPREADSHEET_ID + "?");
-    expect(write?.[0]).toContain(DEMO_SPREADSHEET_ID + ":batchUpdate");
-    const { requests } = JSON.parse(write?.[1].body);
-    const strings = (row: { values: { userEnteredValue: { stringValue: string } }[] }) =>
-      row.values.map((c) => c.userEnteredValue.stringValue);
-    const columns = [...TABS.policies.cols, ...strings(requests[1].updateCells.rows[0])];
-    expect(requests[0].appendDimension.length).toBe(columns.length - 26);
-    expect(requests[2].appendCells.sheetId).toBe(0);
-    expect(requests[3].appendCells.sheetId).toBe(2);
-    const customer = strings(requests[2].appendCells.rows[0]);
-    expect(customer.slice(1, 4)).toEqual(["Fictional Customer", "", ""]);
-    const values = strings(requests[3].appendCells.rows[0]);
-    const record = Object.fromEntries(columns.map((name, i) => [name, values[i]]));
-    expect(record).toMatchObject({
-      customer_id: customer[0],
-      policy_number: "00123",
-      net_premium: "900",
-      premium_amount: "1000",
-      insurer_name: "Current",
-      prev_insurer_name: "Previous",
-      policy_status: "I",
-      status: "Active",
-      renewal_date: "2026-07-09",
-      start_date: "2025-07-10",
-      policy_issued_date: "2025-07-01",
-      ncb_amount: "-123.45",
-      regn_no: "=1+1",
-      product_id: "001",
-    });
-    for (const field of reportKeys) if (field !== "full_name") expect(columns).toContain(field);
-  });
-
-  it("does not write when all policies already exist", async () => {
-    const request = mockSheets();
-    expect((await writeDemoReport({ ...input, rows: input.rows.slice(0, 1) })).imported).toBe(0);
-    expect(request).toHaveBeenCalledOnce();
-  });
-
-  it("refuses to overwrite unexpected headers", async () => {
-    const request = mockSheets(["another_column"]);
-    await expect(writeDemoReport(input)).rejects.toThrow(/conflict/);
-    expect(request).toHaveBeenCalledOnce();
   });
 });

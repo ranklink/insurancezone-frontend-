@@ -1,24 +1,22 @@
 // @refresh reset
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import { customersQuery } from "@/features/customers/api";
 import { policiesQuery, type QueueItem } from "@/features/renewals/api";
 import { policyValues, type ReportImport } from "@/lib/business-report";
-import { importReport } from "@/lib/renewdesk.functions";
-import type { Customer } from "@/lib/temporary-workspace";
+import type { Customer } from "@/lib/workspace-types";
 import { withCustomerDefaults } from "@/features/customers/model";
-import { nestApiEnabled } from "@/lib/nestjs-api";
+import { nestApiRequest } from "@/lib/nestjs-api";
 import { isCurrentCacheSession, sessionGeneration } from "@/lib/session-cache";
 
 export function useImportReport() {
-  const save = useServerFn(importReport);
   const client = useQueryClient();
   return useMutation({
     mutationKey: ["policy-report-import"],
     mutationFn: (data: ReportImport) =>
-      nestApiEnabled
-        ? Promise.reject(new Error("Report import is not available in the NestJS API yet."))
-        : save({ data: { authorized: true, report: data } }),
+      nestApiRequest<{ imported: number; skipped: string[] }>("/imports/report", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
     retry: false,
     gcTime: 0,
     onMutate: async ({ rows, insurer }) => {

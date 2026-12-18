@@ -8,7 +8,6 @@ import { whatsappNumber, formatDate, formatINR, toISODate } from "@/lib/format";
 import { OUTCOME_LABELS, type QueueItem } from "./api";
 import { CallLogDialog } from "./CallLogDialog";
 import { RenewalDialog } from "./RenewalDialog";
-import { nestApiEnabled } from "@/lib/nestjs-api";
 
 function LastCall({ p }: { p: QueueItem }) {
   if (!p.last_call) return <span className="text-muted-foreground">Not called yet</span>;
@@ -43,26 +42,10 @@ export function QueueList({
         policyType={p.policy_type}
         renewalDate={p.renewal_date}
       />
-      <Button
-        size="sm"
-        variant="outline"
-        className="h-11 md:h-8"
-        onClick={() => setLogFor(p)}
-        disabled={nestApiEnabled}
-        title={nestApiEnabled ? "Call logging is not available in the NestJS API yet." : undefined}
-      >
+      <Button size="sm" variant="outline" className="h-11 md:h-8" onClick={() => setLogFor(p)}>
         <PhoneCall /> Log call
       </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        className="h-11 md:h-8"
-        onClick={() => setRenewFor(p)}
-        disabled={nestApiEnabled}
-        title={
-          nestApiEnabled ? "Renewal updates are not available in the NestJS API yet." : undefined
-        }
-      >
+      <Button size="sm" variant="outline" className="h-11 md:h-8" onClick={() => setRenewFor(p)}>
         <CheckCircle2 /> Mark renewed
       </Button>
     </>

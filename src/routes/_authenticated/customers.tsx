@@ -18,7 +18,7 @@ import {
   whatsappNumber,
   isValidIndianMobile,
 } from "@/lib/format";
-import type { Customer, CustomerInput } from "@/lib/temporary-workspace";
+import type { Customer, CustomerInput } from "@/lib/workspace-types";
 
 export const Route = createFileRoute("/_authenticated/customers")({
   loader: ({ context }) => context.queryClient.ensureQueryData(customersQuery),

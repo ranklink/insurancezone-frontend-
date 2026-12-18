@@ -33,14 +33,14 @@ use the editor.
 - Urgency buckets, queue tabs and "needs call today" live in src/lib/urgency.ts (tested in src/test/urgency.test.ts); UI must not recompute them. Why: one source of truth for the call queue.
 - Urgency colors are the overdue/soon/due/renewed/inactive tokens in src/styles.css, used only through StatusBadge/StatCard. Why: reserved for renewal status per design rules.
 - Indian formats (₹ grouping, DD/MM/YYYY, +91 phones) only via src/lib/format.ts.
-- App data (customers, policies, call logs, renewal history) lives only in the Google Sheet "RenewDesk data" (id in src/lib/sheets.server.ts), read/written by server functions in src/lib/renewdesk.functions.ts behind requireSupabaseAuth. Why: user chose Sheets over a database. The old DB tables are deprecated; never read them.
-- Read the sheet with one batched readTabs call per request. Why: Google allows ~60 reads/min.
+- App data is accessed only through the separately deployed NestJS backend (`C:/Users/kiran/Code/insurancezone/backend`), using `src/lib/nestjs-api.ts` and Supabase bearer authentication. Never reintroduce frontend server functions, direct Supabase data queries, Sheets connectors, or browser workspace storage for application records. This replaces the earlier Sheets/server-function architecture at the user's request.
+- The API uses its existing owner-scoped PostgreSQL schema. Do not implicitly connect the API to old Sheets or legacy Supabase application tables. Moving existing records requires an explicit data migration.
 - Client data access goes through TanStack Query options in src/features/<feature>/api.ts; mutations update the cache optimistically and roll back on error.
-- Mark renewed appends the old term to the PolicyTerms tab, then updates the policy row.
-- First account to sign up becomes admin (handle_new_user trigger); later accounts are agents. Every signed-in user sees all customers (Sheets has no row-level access; user accepted this).
+- Mark renewed records the previous term and updates the policy in one backend transaction; submit expected_renewal_date to detect stale renewals.
+- Preserve the supplied backend's owner isolation: all data queries and writes scope to the verified JWT subject. The API does not expose cross-account admin/agent access.
 - No status cron: urgency is derived from renewal_date at read time.
 - Keep Fast Refresh reset directives on renewal mutation hooks and their dialogs; imported hook changes must remount consumers to avoid stale React hook slots during live updates.
-- Signed-in workspace routes live under _authenticated; every demo-workspace.functions.ts read/write requires requireSupabaseAuth and remains pinned by demo-workspace.server.ts to the connected fictional workbook. Never accept spreadsheet IDs from clients or switch to private agency data implicitly. Why: sign-in protects both pages and directly callable functions.
+- Signed-in workspace routes live under _authenticated; backend guards independently protect every data endpoint. Do not accept database URLs, owner IDs, or spreadsheet IDs from clients.
 - Demo contact links are disabled for numbers labelled Dummy. Why: fictional numbers must not accidentally contact real people.
 
 - Scope mutation rollbacks and invalidations to the QueryClient session generation, ending it before sign-out and on SIGNED_OUT. Why: pending writes must not repopulate cleared protected data.

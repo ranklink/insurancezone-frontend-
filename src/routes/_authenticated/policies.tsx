@@ -17,7 +17,7 @@ import { StatusBadge } from "@/components/app/StatusBadge";
 import { customersQuery } from "@/features/customers/api";
 import { policiesQuery, useSavePolicy } from "@/features/renewals/api";
 import type { QueueItem } from "@/features/renewals/api";
-import type { PolicyInput } from "@/lib/temporary-workspace";
+import type { PolicyInput } from "@/lib/workspace-types";
 import { formatDate, formatINR, toISODate } from "@/lib/format";
 import { statusFor, type PolicyStatus } from "@/lib/urgency";
 

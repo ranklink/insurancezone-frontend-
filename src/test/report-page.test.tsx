@@ -8,16 +8,9 @@ import { endCacheSession } from "@/lib/session-cache";
 import { exampleFile, exampleRow } from "./report-fixture";
 
 const save = vi.hoisted(() => vi.fn());
-vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
-vi.mock("@/lib/renewdesk.functions", () => ({
-  importReport: save,
-  getCustomers: async () => [],
-  getQueue: async () => [],
-  getRenewedThisMonth: vi.fn(),
-  saveCustomerRecord: vi.fn(),
-  logCall: vi.fn(),
-  markRenewed: vi.fn(),
-  savePolicyRecord: vi.fn(),
+vi.mock("@/lib/nestjs-api", () => ({
+  nestApiList: async () => [],
+  nestApiRequest: (...args: unknown[]) => save(...args),
 }));
 
 let client: QueryClient;
@@ -57,14 +50,12 @@ describe("Report import page", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Import / }));
     await waitFor(() => expect(save).toHaveBeenCalledOnce());
     await screen.findByRole("heading", { name: /Import complete/ });
-    expect(save).toHaveBeenCalledExactlyOnceWith({
-      data: {
-        authorized: true,
-        report: {
-          insurer: "Test Insurer",
-          rows: [exampleRow(), exampleRow({ premium_amount: "1250" })],
-        },
-      },
+    const [path, options] = save.mock.calls[0]!;
+    expect(path).toBe("/imports/report");
+    expect(options.method).toBe("POST");
+    expect(JSON.parse(options.body)).toEqual({
+      insurer: "Test Insurer",
+      rows: [exampleRow(), exampleRow({ premium_amount: "1250" })],
     });
   });
 
